@@ -41,11 +41,10 @@ export const EventMapPicker = ({
         <div className="rounded-xl overflow-hidden border border-(--border-muted)">
           <Map
             style={modalMapStyle}
-            center={mapCenter}
-            zoom={selectedPosition ? 16 : 8}
+            defaultCenter={mapCenter}
+            defaultZoom={selectedPosition ? 16 : 8}
             gestureHandling="greedy"
-            disableDefaultUI={true}
-            zoomControl={mapOptions.zoomControl ?? true}
+            {...mapOptions}
             onClick={(event) => {
               const position = event.detail.latLng;
               if (!position) return;
