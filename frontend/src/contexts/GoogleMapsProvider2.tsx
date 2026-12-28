@@ -1,52 +1,54 @@
 // src/contexts/GoogleMapsProvider2.tsx
 import React, { createContext, useContext, type ReactNode } from 'react';
-import { APIProvider } from '@vis.gl/react-google-maps';
-
-// ENABLED APIs
-// Places API (for autocomplete).
-// Places API (New)
-// Maps JavaScript API (for maps).
-// Geocoding API (if needed for reverse lookups).
-
+import { APIProvider, useApiIsLoaded } from '@vis.gl/react-google-maps';
 
 interface Props {
-    children: ReactNode;
+  children: ReactNode;
 }
 
 const GoogleMapsContext = createContext<{ isLoaded: boolean } | null>(null);
 
-
 // eslint-disable-next-line react-refresh/only-export-components
 export const useGoogleMaps2 = () => {
   const ctx = useContext(GoogleMapsContext);
-  if (!ctx) throw new Error("useGoogleMaps must be used within GoogleMapsProvider");
+  if (!ctx) throw new Error('useGoogleMaps2 must be used within GoogleMapsProvider2');
   return ctx;
 };
 
+const GoogleMapsStatusProvider = ({ children }: Props) => {
+  // Reflect the real Google Maps JavaScript API state. Do not mark the API as
+  // loaded on mount: Places and map components depend on the script being ready.
+  const isLoaded = useApiIsLoaded();
 
+  return (
+    <GoogleMapsContext.Provider value={{ isLoaded }}>
+      {children}
+    </GoogleMapsContext.Provider>
+  );
+};
 
 export const GoogleMapsProvider2 = ({ children }: Props) => {
-  // We don't need manual isLoaded check anymore – APIProvider handles loading
-  // But to keep your existing context API, we can simulate it
-  const [isLoaded, setIsLoaded] = React.useState(false);
+  const apiKey = import.meta.env.VITE_GOOGLE_MAPS_KEY?.trim();
 
-  // Optional: You can listen for load if needed
-  React.useEffect(() => {
-    // Simple way: assume loaded after mount (APIProvider manages it)
-    setIsLoaded(true);
-  }, []);
+  if (!apiKey) {
+    console.error(
+      '[GoogleMaps] VITE_GOOGLE_MAPS_KEY is missing. Configure it in the frontend deployment environment.'
+    );
+    return (
+      <GoogleMapsContext.Provider value={{ isLoaded: false }}>
+        {children}
+      </GoogleMapsContext.Provider>
+    );
+  }
 
   return (
     <APIProvider
-      apiKey={import.meta.env.VITE_GOOGLE_MAPS_KEY}
-      libraries={['places']} 
+      apiKey={apiKey}
+      libraries={['places']}
       region="IN"
       language="en"
-      onLoad={() => console.log('Google Maps APIProvider loaded successfully')}
     >
-      <GoogleMapsContext.Provider value={{ isLoaded }}>
-        {children}
-      </GoogleMapsContext.Provider>
+      <GoogleMapsStatusProvider>{children}</GoogleMapsStatusProvider>
     </APIProvider>
   );
 };
