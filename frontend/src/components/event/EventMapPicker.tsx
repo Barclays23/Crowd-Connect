@@ -13,7 +13,6 @@ interface EventMapPickerProps {
   setSelectedPosition: (pos: { lat: number; lng: number }) => void;
   setSelectedPlaceId: (id: string | null) => void;
   confirmMapSelection: () => void;
-  mapOptions: google.maps.MapOptions;
 }
 
 export const EventMapPicker = ({
@@ -24,7 +23,6 @@ export const EventMapPicker = ({
   setSelectedPosition,
   setSelectedPlaceId,
   confirmMapSelection,
-  mapOptions,
 }: EventMapPickerProps) => {
   if (!showMapModal) return null;
 
@@ -44,7 +42,13 @@ export const EventMapPicker = ({
             defaultCenter={mapCenter}
             defaultZoom={selectedPosition ? 16 : 8}
             gestureHandling="greedy"
-            {...mapOptions}
+            disableDefaultUI={false}
+            zoomControl={true}
+            mapTypeControl={false}
+            streetViewControl={false}
+            fullscreenControl={false}
+            rotateControl={false}
+            scaleControl={false}
             onClick={(event) => {
               const position = event.detail.latLng;
               if (!position) return;
