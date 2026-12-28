@@ -7,6 +7,13 @@ on:
     branches:
       - main
 
+# The production server is shared by every deployment run. Never allow two
+# SSH deployments to rebuild, replace containers, or prune Docker resources
+# at the same time.
+concurrency:
+  group: crowd-connect-production-deployment
+  cancel-in-progress: false
+
 jobs:
   deploy:
     name: Deploy to AWS EC2
@@ -25,19 +32,26 @@ jobs:
           envs: DOPPLER_FRONTEND_TOKEN,DOPPLER_BACKEND_TOKEN
           command_timeout: 30m
           script: |
+            set -eu
             cd ~/Crowd-Connect
-            git pull origin main
-            
-            # Rebuild Backend
-            docker rm -f backend || true
-            docker build -t crowdconnect-backend ./backend
-            docker run -d --name backend --restart unless-stopped -p 5000:5000 -e DOPPLER_TOKEN=$DOPPLER_BACKEND_TOKEN crowdconnect-backend
-            
-            # Rebuild Frontend (with SSL Mounts)
-            docker rm -f frontend || true
-            docker build -t crowdconnect-frontend --build-arg DOPPLER_TOKEN=$DOPPLER_FRONTEND_TOKEN ./frontend
-            docker run -d --name frontend --restart unless-stopped -p 80:80 -p 443:443 -v /etc/letsencrypt:/etc/letsencrypt:ro --link backend:backend crowdconnect-frontend
-            
-            # Clean up old unused images to save disk space
-            docker system prune -f
+            git pull --ff-only origin main
 
+            # Build both images before replacing any running containers.
+            # A failed build therefore leaves the current deployment running.
+            echo "Building backend image..."
+            docker build -t crowdconnect-backend:latest ./backend
+
+            echo "Building frontend image..."
+            docker build --build-arg DOPPLER_TOKEN="$DOPPLER_FRONTEND_TOKEN" -t crowdconnect-frontend:latest ./frontend
+
+            # Replace containers only after both image builds have succeeded.
+            echo "Replacing application containers..."
+            docker rm -f backend >/dev/null 2>&1 || true
+            docker rm -f frontend >/dev/null 2>&1 || true
+
+            docker run -d --name backend --restart unless-stopped -p 5000:5000 -e DOPPLER_TOKEN="$DOPPLER_BACKEND_TOKEN" crowdconnect-backend:latest
+            docker run -d --name frontend --restart unless-stopped -p 80:80 -p 443:443 -v /etc/letsencrypt:/etc/letsencrypt:ro --link backend:backend crowdconnect-frontend:latest
+
+            # Prune only dangling images after successful deployment. Avoid
+            # system prune, which can interfere with other Docker operations.
+            docker image prune -f
