@@ -172,8 +172,14 @@ export const HostEventForm = ({
    };
 
    const mapOptions = useMemo(() => ({
-      disableDefaultUI: true,
+      // Keep the native zoom controls visible while avoiding unrelated controls.
+      disableDefaultUI: false,
       zoomControl: true,
+      mapTypeControl: false,
+      streetViewControl: false,
+      fullscreenControl: false,
+      rotateControl: false,
+      scaleControl: false,
    }), []);
 
    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
