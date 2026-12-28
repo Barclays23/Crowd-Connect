@@ -46,6 +46,7 @@ export const GooglePlacesAutoComplete: React.FC<PlacesAutocompleteProps> = ({
    const [inputValue, setInputValue] = useState(defaultValue);
    const [loading, setLoading] = useState(false);
    const [justSelected, setJustSelected] = useState(false);
+   const [searchError, setSearchError] = useState<string | null>(null);
 
 
    const isProgrammaticChangeRef = useRef(!!defaultValue);
@@ -97,6 +98,7 @@ export const GooglePlacesAutoComplete: React.FC<PlacesAutocompleteProps> = ({
 
          const request: google.maps.places.AutocompleteRequest = {
             input,
+            includedRegionCodes: ['in'],
             sessionToken: sessionTokenRef.current ?? undefined,
             // locationBias: keralaBiasBounds,
             // Optional: bias toward Kerala / India
@@ -116,11 +118,13 @@ export const GooglePlacesAutoComplete: React.FC<PlacesAutocompleteProps> = ({
 
          const { suggestions } = await placesLibrary.AutocompleteSuggestion.fetchAutocompleteSuggestions(request);
          if (requestId !== requestIdRef.current) return;
+         setSearchError(null);
          setSuggestions(suggestions || []);
 
       } catch (err: unknown) {
          console.error("Autocomplete error:", err);
          setSuggestions([]);
+         setSearchError('Location suggestions are unavailable. Check the Google Places API configuration and try again.');
          
       } finally {
          if (requestId === requestIdRef.current) {
@@ -236,6 +240,7 @@ export const GooglePlacesAutoComplete: React.FC<PlacesAutocompleteProps> = ({
    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       // User is actively typing! Allow fetching again.
       isProgrammaticChangeRef.current = false; 
+      setSearchError(null);
       setInputValue(e.target.value);
    };
 
@@ -274,6 +279,10 @@ export const GooglePlacesAutoComplete: React.FC<PlacesAutocompleteProps> = ({
             <div className="absolute right-3 top-1/2 -translate-y-1/2 text-green-600">
                <CheckCircle2 className="w-5 h-5" />
             </div>
+         )}
+
+         {searchError && (
+            <p role="status" className="mt-1 text-xs text-(--text-danger)">{searchError}</p>
          )}
 
          {suggestions.length > 0 && (

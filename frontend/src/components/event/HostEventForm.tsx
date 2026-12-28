@@ -1,5 +1,5 @@
 // src/components/event/HostEventForm.tsx
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { Controller, useFormContext } from "react-hook-form";
 import { toast } from "react-toastify";
 
@@ -171,11 +171,6 @@ export const HostEventForm = ({
       }
    };
 
-   const mapOptions = useMemo(() => ({
-      disableDefaultUI: true,
-      zoomControl: true,
-   }), []);
-
    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0] || null;
       if (file) {
@@ -316,7 +311,6 @@ export const HostEventForm = ({
             setSelectedPosition={setSelectedPosition}
             setSelectedPlaceId={setSelectedPlaceId}
             confirmMapSelection={confirmMapSelection}
-            mapOptions={mapOptions}
          />
 
          {/* TermsModal */}
