@@ -3,7 +3,7 @@ import { GoogleGenAI } from '@google/genai';
 
 // Custom type guard for Gemini API errors
 interface GeminiApiError extends Error {
-    status?: number;
+   status?: number;
 }
 
 export class GeminiAiChatProvider implements IAiChatProvider {
